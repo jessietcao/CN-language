@@ -357,7 +357,11 @@ ExprPtr Parser::parsePrimary() {
         case T::DOUBLE_LITERAL: {
             advance();
             auto n = make<DoubleLiteral>(t);
-            n->value = std::stod(u8(t.text));
+            try {
+                n->value = std::stod(u8(t.text));
+            } catch (const std::out_of_range&) {
+                error("number literal is out of range for 小数", t);
+            }
             return n;
         }
         case T::STRING_LITERAL: {

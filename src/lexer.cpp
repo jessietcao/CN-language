@@ -30,7 +30,7 @@ std::u32string utf8_to_u32(const std::string& input) {
             throw std::runtime_error("Invalid UTF-8 byte in source file");
         }
 
-        if (i + extraBytes >= input.size() + 1 && extraBytes > 0 && i + extraBytes >= input.size()) {
+        if (extraBytes > 0 && i + extraBytes >= input.size()) {
             throw std::runtime_error("Truncated UTF-8 sequence in source file");
         }
 
@@ -202,8 +202,12 @@ Token Lexer::lexSymbol() {
         case U')':
         case 0xFF09: // ）
             return makeToken(TokenType::RPAREN, U")", startLine, startCol);
-        case U'｛': return makeToken(TokenType::LBRACE, U"{", startLine, startCol);
-        case U'｝': return makeToken(TokenType::RBRACE, U"}", startLine, startCol);
+        case U'{':
+        case 0xFF5B: // ｛ (fullwidth left curly bracket)
+            return makeToken(TokenType::LBRACE, U"{", startLine, startCol);
+        case U'}':
+        case 0xFF5D: // ｝ (fullwidth right curly bracket)
+            return makeToken(TokenType::RBRACE, U"}", startLine, startCol);
         case U',':
         case 0xFF0C: // ，(fullwidth comma)
             return makeToken(TokenType::COMMA, U",", startLine, startCol);
@@ -241,6 +245,11 @@ Token Lexer::lexSymbol() {
 
 std::vector<Token> Lexer::tokenize() {
     std::vector<Token> tokens;
+
+    // Skip a UTF-8 byte-order mark (U+FEFF) if the file begins with one.
+    // Only at the very start: a mid-stream U+FEFF is a zero-width no-break
+    // space and is left for later handling.
+    if (!isAtEnd() && peek() == U'\uFEFF') advance();
 
     while (true) {
         skipWhitespaceAndComments();
