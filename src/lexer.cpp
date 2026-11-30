@@ -173,21 +173,23 @@ Token Lexer::lexNumber() {
 
 Token Lexer::lexString() {
     int startLine = line, startCol = col;
-    advance(); // consume opening “
+    advance(); // consume opening " or “
     size_t start = pos;
-    while (!isAtEnd() && peek() != U'”') advance();
+    // Close on either the fullwidth ” or the ASCII ", mirroring the openers.
+    while (!isAtEnd() && peek() != U'”' && peek() != U'"') advance();
     std::u32string text = src.substr(start, pos - start);
-    if (!isAtEnd()) advance(); // consume closing ”
+    if (!isAtEnd()) advance(); // consume closing quote
     return makeToken(TokenType::STRING_LITERAL, text, startLine, startCol);
 }
 
 Token Lexer::lexChar() {
     int startLine = line, startCol = col;
-    advance(); // consume opening ‘
+    advance(); // consume opening ' or ‘
     size_t start = pos;
-    while (!isAtEnd() && peek() != U'’') advance();
+    // Close on either the fullwidth ’ or the ASCII ', mirroring the openers.
+    while (!isAtEnd() && peek() != U'’' && peek() != U'\'') advance();
     std::u32string text = src.substr(start, pos - start);
-    if (!isAtEnd()) advance(); // consume closing ’
+    if (!isAtEnd()) advance(); // consume closing quote
     return makeToken(TokenType::CHAR_LITERAL, text, startLine, startCol);
 }
 
