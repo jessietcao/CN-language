@@ -7,7 +7,8 @@
 // Grammar (the spec this file implements)
 //
 // program     → function* EOF
-// function    → type (IDENTIFIER | 主函数) "(" params? ")" block
+// function    → retType (IDENTIFIER | 主函数) "(" params? ")" block
+// retType     → type | 空            (空 is valid only here, not for vars/params)
 // params      → param ("," param)*
 // param       → type IDENTIFIER
 // block       → "{" statement* "}"
@@ -34,7 +35,7 @@
 // term        → factor (("+" | "-") factor)*
 // factor      → unary (("*" | "/") unary)*
 // unary       → "-" unary | primary
-// primary     → INT | DOUBLE | STRING | CHAR | 真 | 假
+// primary     → INT | DOUBLE | STRING | CHAR | 真 | 假 | 无
 //             | IDENTIFIER | call | "(" expression ")"
 // call        → IDENTIFIER "(" args? ")"
 // args        → expression ("," expression)*
@@ -118,8 +119,8 @@ std::unique_ptr<Program> Parser::parseProgram() {
 
 Function Parser::parseFunction() {
     const Token& start = peek();
-    if (!isTypeToken(start.type)) {
-        error("expected a function to start with its return type (整数, 小数, 字, 字符串 or 是非), found "
+    if (!isTypeToken(start.type) && start.type != T::KW_VOID) {
+        error("expected a function to start with its return type (整数, 小数, 字, 字符串, 是非 or 空), found "
               + describe(start), start);
     }
     Function f;
@@ -401,6 +402,10 @@ ExprPtr Parser::parsePrimary() {
             auto n = make<BoolLiteral>(t);
             n->value = (t.type == T::KW_TRUE);
             return n;
+        }
+        case T::KW_NULL: {
+            advance();
+            return make<NullLiteral>(t);
         }
         case T::IDENTIFIER: {
             advance();

@@ -7,8 +7,10 @@ enum class TokenType {
     KW_CHAR,      // 字
     KW_STRING,    // 字符串
     KW_BOOL,      // 是非
+    KW_VOID,      // 空   - function return type only
     KW_TRUE,      // 真
     KW_FALSE,     // 假
+    KW_NULL,      // 无   - the null value
     KW_IF,        // 如果
     KW_ELIF,      // 否则
     KW_ELSE,      // 其他

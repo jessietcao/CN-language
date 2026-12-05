@@ -44,6 +44,7 @@ int main() {
     CHECK(types("整数甲", {T::IDENTIFIER}), "no space: becomes ONE identifier (documented behavior)");
     CHECK(types("字 字符串", {T::KW_CHAR, T::KW_STRING}), "字 vs 字符串 are distinct keywords");
     CHECK(types("字符", {T::IDENTIFIER}), "字符 is not a keyword");
+    CHECK(types("空 无", {T::KW_VOID, T::KW_NULL}), "空 (void) and 无 (null) keywords");
 
     // --- numbers ---
     CHECK(types("42", {T::INT_LITERAL}), "int literal");

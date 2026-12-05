@@ -1,5 +1,6 @@
 // program     → function* EOF
-// function    → type (IDENTIFIER | 主函数) "(" params? ")" block
+// function    → retType (IDENTIFIER | 主函数) "(" params? ")" block
+// retType     → type | 空            (空 is valid only here, not for vars/params)
 // params      → param ("," param)*
 // param       → type IDENTIFIER
 // block       → "{" statement* "}"
@@ -26,7 +27,7 @@
 // term        → factor (("+" | "-") factor)*
 // factor      → unary (("*" | "/") unary)*
 // unary       → "-" unary | primary
-// primary     → INT | DOUBLE | STRING | CHAR | 真 | 假
+// primary     → INT | DOUBLE | STRING | CHAR | 真 | 假 | 无
 //             | IDENTIFIER | call | "(" expression ")"
 // call        → IDENTIFIER "(" args? ")"
 // args        → expression ("," expression)*
@@ -79,6 +80,9 @@ struct CharLiteral : Expr {
 };
 struct BoolLiteral : Expr {
     bool value = false;
+    std::string str() const override;
+};
+struct NullLiteral : Expr {        // 无
     std::string str() const override;
 };
 struct VarRef : Expr {

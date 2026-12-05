@@ -62,6 +62,8 @@ int main() {
     CHECK(expr("\"你好\"") == "\"你好\"", "string literal");
     CHECK(expr("'甲'") == "'甲'", "char literal");
     CHECK(expr("甲 != 乙") == "(!= 甲 乙)", "!=");
+    CHECK(expr("无") == "无", "null literal");
+    CHECK(expr("名字 == 无") == "(== 名字 无)", "null in a comparison");
 
     // ---------- call expressions ----------
     CHECK(expr("加()") == "(call 加)", "call with no arguments");
@@ -148,6 +150,15 @@ int main() {
         CHECK(p->functions[0].params.empty(), "empty parameter list");
     }
     {
+        auto p = prog("空 打印(字符串 文本) { 输出 (文本)。 }");
+        CHECK(p->functions[0].returnType == TokenType::KW_VOID, "空 (void) return type");
+    }
+    {
+        auto p = prog(wrap("字符串 名字 = 无。"));
+        auto* d = dynamic_cast<VarDecl*>(stmts(*p)[0].get());
+        CHECK(d && d->init && dynamic_cast<NullLiteral*>(d->init.get()) != nullptr, "assigning 无 to a string");
+    }
+    {
         // A call used inside a statement, end to end.
         auto p = prog(wrap("整数 甲 = 加(1, 2)。"));
         auto* d = dynamic_cast<VarDecl*>(stmts(*p)[0].get());
@@ -208,6 +219,14 @@ int main() {
     {
         Err e = errorOf(wrap("整数 =5。"));
         CHECK(e.failed && contains(e.msg, "variable name"), "declaration missing its name");
+    }
+    {
+        Err e = errorOf(wrap("空 甲。"));
+        CHECK(e.failed, "空 is rejected as a variable type");
+    }
+    {
+        Err e = errorOf("整数 加(空 甲) { }");
+        CHECK(e.failed && contains(e.msg, "parameter type"), "空 is rejected as a parameter type");
     }
     {
         Err e = errorOf("整数 加(整数 甲,) { }");

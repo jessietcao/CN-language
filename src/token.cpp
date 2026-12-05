@@ -7,8 +7,10 @@ std::string tokenTypeName(TokenType type) {
         case TokenType::KW_CHAR: return "KW_CHAR";
         case TokenType::KW_STRING: return "KW_STRING";
         case TokenType::KW_BOOL: return "KW_BOOL";
+        case TokenType::KW_VOID: return "KW_VOID";
         case TokenType::KW_TRUE: return "KW_TRUE";
         case TokenType::KW_FALSE: return "KW_FALSE";
+        case TokenType::KW_NULL: return "KW_NULL";
         case TokenType::KW_IF: return "KW_IF";
         case TokenType::KW_ELIF: return "KW_ELIF";
         case TokenType::KW_ELSE: return "KW_ELSE";

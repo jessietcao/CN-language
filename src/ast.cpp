@@ -13,6 +13,7 @@ std::string typeName(TokenType t) {
         case TokenType::KW_CHAR:   return "字";
         case TokenType::KW_STRING: return "字符串";
         case TokenType::KW_BOOL:   return "是非";
+        case TokenType::KW_VOID:   return "空";
         default:                   return "?";
     }
 }
@@ -42,6 +43,7 @@ std::string DoubleLiteral::str() const { std::ostringstream o; o << value; retur
 std::string StringLiteral::str() const { return "\"" + u8(value) + "\""; }
 std::string CharLiteral::str() const   { return "'" + u8(value) + "'"; }
 std::string BoolLiteral::str() const   { return value ? "真" : "假"; }
+std::string NullLiteral::str() const   { return "无"; }
 std::string VarRef::str() const        { return u8(name); }
 std::string UnaryExpr::str() const     { return "(" + opSymbol(op) + " " + operand->str() + ")"; }
 std::string BinaryExpr::str() const {
