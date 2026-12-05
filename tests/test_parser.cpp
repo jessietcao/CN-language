@@ -63,6 +63,16 @@ int main() {
     CHECK(expr("'甲'") == "'甲'", "char literal");
     CHECK(expr("甲 != 乙") == "(!= 甲 乙)", "!=");
 
+    // ---------- call expressions ----------
+    CHECK(expr("加()") == "(call 加)", "call with no arguments");
+    CHECK(expr("加(甲)") == "(call 加 甲)", "call with one argument");
+    CHECK(expr("加(甲, 乙)") == "(call 加 甲 乙)", "call with two arguments");
+    CHECK(expr("加(甲，乙)") == "(call 加 甲 乙)", "call with fullwidth comma");
+    CHECK(expr("加(1 + 2, 乙 * 3)") == "(call 加 (+ 1 2) (* 乙 3))", "call arguments are full expressions");
+    CHECK(expr("加(乘(2, 3))") == "(call 加 (call 乘 2 3))", "nested call as argument");
+    CHECK(expr("加(1) + 2") == "(+ (call 加 1) 2)", "call is a primary, binds tighter than +");
+    CHECK(expr("甲 + 加(1)") == "(+ 甲 (call 加 1))", "bare identifier vs call are distinguished");
+
     // ---------- statements ----------
     {
         auto p = prog(wrap("整数 甲=5。 整数 乙。"));
@@ -121,6 +131,28 @@ int main() {
         auto p = prog("整数 f() { 返回 1。 }\n小数 g() { 返回 2.5。 }");
         CHECK(p->functions.size() == 2 && p->functions[1].returnType == TokenType::KW_DOUBLE, "multiple functions");
     }
+    {
+        auto p = prog("整数 加(整数 甲, 整数 乙) { 返回 甲 + 乙。 }");
+        const auto& f = p->functions[0];
+        CHECK(f.params.size() == 2, "two parameters parsed");
+        CHECK(f.params[0].type == TokenType::KW_INT && f.params[0].name == U"甲", "first parameter type and name");
+        CHECK(f.params[1].type == TokenType::KW_INT && f.params[1].name == U"乙", "second parameter name");
+    }
+    {
+        auto p = prog("小数 面积(小数 宽, 小数 高) { 返回 宽 * 高。 }");
+        CHECK(p->functions[0].params.size() == 2 && p->functions[0].params[0].type == TokenType::KW_DOUBLE,
+              "parameters of a non-int type");
+    }
+    {
+        auto p = prog("整数 主函数() { 返回 0。 }");
+        CHECK(p->functions[0].params.empty(), "empty parameter list");
+    }
+    {
+        // A call used inside a statement, end to end.
+        auto p = prog(wrap("整数 甲 = 加(1, 2)。"));
+        auto* d = dynamic_cast<VarDecl*>(stmts(*p)[0].get());
+        CHECK(d && d->init && d->init->str() == "(call 加 1 2)", "call expression inside a var decl");
+    }
     CHECK(prog("")->functions.empty(), "empty program");
 
     // ---------- error messages and locations ----------
@@ -178,8 +210,20 @@ int main() {
         CHECK(e.failed && contains(e.msg, "variable name"), "declaration missing its name");
     }
     {
-        Err e = errorOf("整数 主函数(整数 甲) { }");
-        CHECK(e.failed && contains(e.msg, "not supported"), "parameters give a clear message");
+        Err e = errorOf("整数 加(整数 甲,) { }");
+        CHECK(e.failed && contains(e.msg, "parameter type"), "trailing comma in parameter list is rejected");
+    }
+    {
+        Err e = errorOf("整数 加(整数) { }");
+        CHECK(e.failed && contains(e.msg, "parameter name"), "parameter missing its name");
+    }
+    {
+        Err e = errorOf("整数 加(甲 乙) { }");
+        CHECK(e.failed && contains(e.msg, "parameter type"), "parameter missing its type");
+    }
+    {
+        Err e = errorOf(wrap("整数 甲 = 加(1, 2。"));
+        CHECK(e.failed && contains(e.msg, "')'"), "unclosed call argument list");
     }
     {
         Err e = errorOf(wrap("整数 甲 = 99999999999999999999。"));

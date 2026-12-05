@@ -8,8 +8,11 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 add_library(lang_core
     src/lexer.cpp
     src/token.cpp
+    src/ast.cpp
+    src/parser.cpp
 )
-target_include_directories(lang_core PUBLIC include)
+# Headers live alongside the sources in src/, so that is the public include path.
+target_include_directories(lang_core PUBLIC src)
 
 add_executable(CN++ src/main.cpp)
 target_link_libraries(CN++ PRIVATE lang_core)

@@ -7,7 +7,9 @@
 // Grammar (the spec this file implements)
 //
 // program     → function* EOF
-// function    → type (IDENTIFIER | 主函数) "(" ")" block
+// function    → type (IDENTIFIER | 主函数) "(" params? ")" block
+// params      → param ("," param)*
+// param       → type IDENTIFIER
 // block       → "{" statement* "}"
 // statement   → varDecl | assignStmt | incStmt | ifStmt | whileStmt | forStmt
 //             | returnStmt | outputStmt | inputStmt | block
@@ -32,7 +34,10 @@
 // term        → factor (("+" | "-") factor)*
 // factor      → unary (("*" | "/") unary)*
 // unary       → "-" unary | primary
-// primary     → INT | DOUBLE | STRING | CHAR | 真 | 假 | IDENTIFIER | "(" expression ")"
+// primary     → INT | DOUBLE | STRING | CHAR | 真 | 假
+//             | IDENTIFIER | call | "(" expression ")"
+// call        → IDENTIFIER "(" args? ")"
+// args        → expression ("," expression)*
 // ===============================================================
 
 using T = TokenType;
@@ -129,7 +134,21 @@ Function Parser::parseFunction() {
     f.name = advance().text;
 
     expect(T::LPAREN, "'('");
-    expect(T::RPAREN, "')' (function parameters are not supported yet)");
+    if (!check(T::RPAREN)) {
+        do {
+            const Token& typeTok = peek();
+            if (!isTypeToken(typeTok.type)) {
+                error("expected a parameter type (整数, 小数, 字, 字符串 or 是非), found "
+                      + describe(typeTok), typeTok);
+            }
+            advance();
+            Param p;
+            p.type = typeTok.type;
+            p.name = expect(T::IDENTIFIER, "a parameter name").text;
+            f.params.push_back(std::move(p));
+        } while (match(T::COMMA));
+    }
+    expect(T::RPAREN, "')' to close the parameter list");
     f.body = parseBlock();
     return f;
 }
@@ -385,6 +404,18 @@ ExprPtr Parser::parsePrimary() {
         }
         case T::IDENTIFIER: {
             advance();
+            if (check(T::LPAREN)) {       // a call: IDENTIFIER "(" args? ")"
+                advance();
+                auto call = make<CallExpr>(t);
+                call->callee = t.text;
+                if (!check(T::RPAREN)) {
+                    do {
+                        call->args.push_back(parseExpression());
+                    } while (match(T::COMMA));
+                }
+                expect(T::RPAREN, "')' to close the call arguments");
+                return call;
+            }
             auto n = make<VarRef>(t);
             n->name = t.text;
             return n;

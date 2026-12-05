@@ -1,5 +1,7 @@
 // program     → function* EOF
-// function    → type (IDENTIFIER | 主函数) "(" ")" block
+// function    → type (IDENTIFIER | 主函数) "(" params? ")" block
+// params      → param ("," param)*
+// param       → type IDENTIFIER
 // block       → "{" statement* "}"
 // statement   → varDecl | assignStmt | incStmt | ifStmt | whileStmt | forStmt
 //             | returnStmt | outputStmt | inputStmt | block
@@ -24,7 +26,10 @@
 // term        → factor (("+" | "-") factor)*
 // factor      → unary (("*" | "/") unary)*
 // unary       → "-" unary | primary
-// primary     → INT | DOUBLE | STRING | CHAR | 真 | 假 | IDENTIFIER | "(" expression ")"
+// primary     → INT | DOUBLE | STRING | CHAR | 真 | 假
+//             | IDENTIFIER | call | "(" expression ")"
+// call        → IDENTIFIER "(" args? ")"
+// args        → expression ("," expression)*
 #pragma once
 #include "token.h"
 #include <memory>
@@ -88,6 +93,11 @@ struct UnaryExpr : Expr {
 struct BinaryExpr : Expr {
     TokenType op = TokenType::PLUS;
     ExprPtr left, right;
+    std::string str() const override;
+};
+struct CallExpr : Expr {           // 加(甲, 乙)
+    std::u32string callee;
+    std::vector<ExprPtr> args;
     std::string str() const override;
 };
 
@@ -163,10 +173,16 @@ struct InputStmt : Stmt {
 
 // ---------- Top level ----------
 
+struct Param {                     // one entry in a function header: 整数 甲
+    TokenType type = TokenType::KW_INT;
+    std::u32string name;
+};
+
 struct Function {
     int line = 0, column = 0;
     TokenType returnType = TokenType::KW_INT;
     std::u32string name;           // "主函数" for the entry point
+    std::vector<Param> params;     // may be empty
     std::unique_ptr<Block> body;
     void print(int indent) const;
 };

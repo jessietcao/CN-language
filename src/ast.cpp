@@ -47,6 +47,11 @@ std::string UnaryExpr::str() const     { return "(" + opSymbol(op) + " " + opera
 std::string BinaryExpr::str() const {
     return "(" + opSymbol(op) + " " + left->str() + " " + right->str() + ")";
 }
+std::string CallExpr::str() const {
+    std::string s = "(call " + u8(callee);
+    for (const auto& a : args) s += " " + a->str();
+    return s + ")";
+}
 
 // ---------- Statements: indented tree ----------
 
@@ -112,7 +117,12 @@ void InputStmt::print(int indent) const {
 // ---------- Top level ----------
 
 void Function::print(int indent) const {
-    std::cout << pad(indent) << "Function " << typeName(returnType) << " " << u8(name) << "\n";
+    std::cout << pad(indent) << "Function " << typeName(returnType) << " " << u8(name) << "(";
+    for (size_t i = 0; i < params.size(); i++) {
+        if (i) std::cout << ", ";
+        std::cout << typeName(params[i].type) << " " << u8(params[i].name);
+    }
+    std::cout << ")\n";
     body->print(indent + 1);
 }
 
