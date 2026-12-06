@@ -1,10 +1,13 @@
 #include "lexer.h"
 #include "parser.h"
+#include "sema.h"
 #include "token.h"
 #include <cstring>
 #include <fstream>
 #include <iostream>
+#include <memory>
 #include <sstream>
+#include <vector>
 
 int main(int argc, char** argv) {
     bool printTokens = false;
@@ -45,13 +48,23 @@ int main(int argc, char** argv) {
         return 0;
     }
 
+    std::unique_ptr<Program> program;
     try {
         Parser parser(std::move(tokens));
-        auto program = parser.parseProgram();
-        program->print();
+        program = parser.parseProgram();
     } catch (const ParseError& e) {
         std::cerr << path << ":" << e.line << ":" << e.column << ": error: " << e.what() << "\n";
         return 1;
     }
+
+    std::vector<SemanticError> errors = analyze(*program);
+    if (!errors.empty()) {
+        for (const SemanticError& e : errors) {
+            std::cerr << path << ":" << e.line << ":" << e.column << ": error: " << e.message << "\n";
+        }
+        return 1;
+    }
+
+    program->print();
     return 0;
 }

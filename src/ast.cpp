@@ -1,5 +1,5 @@
 #include "ast.h"
-#include "lexer.h"   // u32_to_utf8
+#include "unicode.h"   // u32_to_utf8
 #include <iostream>
 #include <sstream>
 
@@ -100,6 +100,10 @@ void ForStmt::print(int indent) const {
     std::cout << pad(indent + 1) << "Step\n";
     if (step) step->print(indent + 2); else std::cout << pad(indent + 2) << "(none)\n";
     body->print(indent + 1);
+}
+
+void CallStmt::print(int indent) const {
+    std::cout << pad(indent) << "CallStmt " << call->str() << "\n";
 }
 
 void ReturnStmt::print(int indent) const {

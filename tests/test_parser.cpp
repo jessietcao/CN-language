@@ -164,6 +164,16 @@ int main() {
         auto* d = dynamic_cast<VarDecl*>(stmts(*p)[0].get());
         CHECK(d && d->init && d->init->str() == "(call 加 1 2)", "call expression inside a var decl");
     }
+    {
+        // A call standing on its own as a statement.
+        auto p = prog(wrap("打印(甲)。"));
+        auto* c = dynamic_cast<CallStmt*>(stmts(*p)[0].get());
+        CHECK(c && c->call->str() == "(call 打印 甲)", "call statement");
+    }
+    {
+        Err e = errorOf(wrap("加(1) + 2。"));
+        CHECK(e.failed && contains(e.msg, "only a function call"), "a non-call expression is not a valid statement");
+    }
     CHECK(prog("")->functions.empty(), "empty program");
 
     // ---------- error messages and locations ----------

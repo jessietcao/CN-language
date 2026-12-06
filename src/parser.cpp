@@ -1,5 +1,5 @@
 #include "parser.h"
-#include "lexer.h"   // u32_to_utf8
+#include "unicode.h"   // u32_to_utf8
 #include <stdexcept>
 #include <string>
 
@@ -12,10 +12,11 @@
 // params      → param ("," param)*
 // param       → type IDENTIFIER
 // block       → "{" statement* "}"
-// statement   → varDecl | assignStmt | incStmt | ifStmt | whileStmt | forStmt
-//             | returnStmt | outputStmt | inputStmt | block
+// statement   → varDecl | assignStmt | incStmt | callStmt | ifStmt | whileStmt
+//             | forStmt | returnStmt | outputStmt | inputStmt | block
 //
 // varDecl     → type IDENTIFIER ("=" expression)? "。"
+// callStmt    → call "。"
 // assignStmt  → IDENTIFIER "=" expression "。"
 // incStmt     → IDENTIFIER ("++" | "--") "。"
 // ifStmt      → 如果 "(" expression ")" block
@@ -185,6 +186,17 @@ StmtPtr Parser::parseStatement() {
         case T::KW_INPUT:  return parseInput();
         case T::LBRACE:    return parseBlock();
         case T::IDENTIFIER: {
+            if (peek(1).type == T::LPAREN) {        // a call used as a statement
+                const Token& at = peek();
+                ExprPtr e = parseExpression();
+                if (!dynamic_cast<CallExpr*>(e.get())) {
+                    error("only a function call can be used as a statement here", at);
+                }
+                auto s = make<CallStmt>(at);
+                s->call = std::move(e);
+                expectTerminator();
+                return s;
+            }
             StmtPtr s = parseAssignOrIncDec();
             expectTerminator();
             return s;

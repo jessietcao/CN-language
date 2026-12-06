@@ -6,10 +6,12 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Core compiler code, shared by the executable and the tests
 add_library(lang_core
+    src/unicode.cpp
     src/lexer.cpp
     src/token.cpp
     src/ast.cpp
     src/parser.cpp
+    src/sema.cpp
 )
 # Headers live alongside the sources in src/, so that is the public include path.
 target_include_directories(lang_core PUBLIC src)

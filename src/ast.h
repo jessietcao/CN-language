@@ -4,10 +4,11 @@
 // params      → param ("," param)*
 // param       → type IDENTIFIER
 // block       → "{" statement* "}"
-// statement   → varDecl | assignStmt | incStmt | ifStmt | whileStmt | forStmt
-//             | returnStmt | outputStmt | inputStmt | block
+// statement   → varDecl | assignStmt | incStmt | callStmt | ifStmt | whileStmt
+//             | forStmt | returnStmt | outputStmt | inputStmt | block
 
 // varDecl     → type IDENTIFIER ("=" expression)? "。"
+// callStmt    → call "。"
 // assignStmt  → IDENTIFIER "=" expression "。"
 // incStmt     → IDENTIFIER ("++" | "--") "。"
 // ifStmt      → 如果 "(" expression ")" block
@@ -159,6 +160,11 @@ struct ForStmt : Stmt {            // 循环 (init; cond; step) {}
     ExprPtr cond;                  // may be null (means "forever")
     StmtPtr step;                  // AssignStmt or IncDecStmt, may be null
     std::unique_ptr<Block> body;
+    void print(int indent) const override;
+};
+
+struct CallStmt : Stmt {           // 打印(甲)。  a function call used as a statement
+    ExprPtr call;                  // always a CallExpr
     void print(int indent) const override;
 };
 

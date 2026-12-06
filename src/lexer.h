@@ -1,5 +1,6 @@
 #pragma once
 #include "token.h"
+#include "unicode.h"   // utf8_to_u32 / u32_to_utf8, for callers that build a Lexer
 #include <vector>
 #include <string>
 #include <unordered_map>
@@ -34,9 +35,3 @@ private:
     Token lexChar();
     Token lexSymbol();
 };
-
-// Decode a UTF-8 encoded std::string into a std::u32string of codepoints.
-std::u32string utf8_to_u32(const std::string& input);
-
-// Encode a std::u32string back into UTF-8, for printing to the terminal.
-std::string u32_to_utf8(const std::u32string& input);
