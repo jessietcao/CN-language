@@ -12,6 +12,7 @@ add_library(lang_core
     src/ast.cpp
     src/parser.cpp
     src/sema.cpp
+    src/compiler.cpp
 )
 # Headers live alongside the sources in src/, so that is the public include path.
 target_include_directories(lang_core PUBLIC src)

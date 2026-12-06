@@ -57,82 +57,82 @@ std::string CallExpr::str() const {
 
 // ---------- Statements: indented tree ----------
 
-void Block::print(int indent) const {
-    std::cout << pad(indent) << "Block\n";
-    for (const auto& s : stmts) s->print(indent + 1);
+void Block::print(std::ostream& os, int indent) const {
+    os << pad(indent) << "Block\n";
+    for (const auto& s : stmts) s->print(os, indent + 1);
 }
 
-void VarDecl::print(int indent) const {
-    std::cout << pad(indent) << "VarDecl " << typeName(type) << " " << u8(name);
-    if (init) std::cout << " = " << init->str();
-    std::cout << "\n";
+void VarDecl::print(std::ostream& os, int indent) const {
+    os << pad(indent) << "VarDecl " << typeName(type) << " " << u8(name);
+    if (init) os << " = " << init->str();
+    os << "\n";
 }
 
-void AssignStmt::print(int indent) const {
-    std::cout << pad(indent) << "Assign " << u8(name) << " = " << value->str() << "\n";
+void AssignStmt::print(std::ostream& os, int indent) const {
+    os << pad(indent) << "Assign " << u8(name) << " = " << value->str() << "\n";
 }
 
-void IncDecStmt::print(int indent) const {
-    std::cout << pad(indent) << "IncDec " << u8(name) << " " << opSymbol(op) << "\n";
+void IncDecStmt::print(std::ostream& os, int indent) const {
+    os << pad(indent) << "IncDec " << u8(name) << " " << opSymbol(op) << "\n";
 }
 
-void IfStmt::print(int indent) const {
+void IfStmt::print(std::ostream& os, int indent) const {
     for (size_t i = 0; i < branches.size(); i++) {
-        std::cout << pad(indent) << (i == 0 ? "If " : "Elif ") << branches[i].cond->str() << "\n";
-        branches[i].block->print(indent + 1);
+        os << pad(indent) << (i == 0 ? "If " : "Elif ") << branches[i].cond->str() << "\n";
+        branches[i].block->print(os, indent + 1);
     }
     if (elseBlock) {
-        std::cout << pad(indent) << "Else\n";
-        elseBlock->print(indent + 1);
+        os << pad(indent) << "Else\n";
+        elseBlock->print(os, indent + 1);
     }
 }
 
-void WhileStmt::print(int indent) const {
-    std::cout << pad(indent) << "While " << cond->str() << "\n";
-    body->print(indent + 1);
+void WhileStmt::print(std::ostream& os, int indent) const {
+    os << pad(indent) << "While " << cond->str() << "\n";
+    body->print(os, indent + 1);
 }
 
-void ForStmt::print(int indent) const {
-    std::cout << pad(indent) << "For\n";
-    std::cout << pad(indent + 1) << "Init\n";
-    if (init) init->print(indent + 2); else std::cout << pad(indent + 2) << "(none)\n";
-    std::cout << pad(indent + 1) << "Cond " << (cond ? cond->str() : "(none)") << "\n";
-    std::cout << pad(indent + 1) << "Step\n";
-    if (step) step->print(indent + 2); else std::cout << pad(indent + 2) << "(none)\n";
-    body->print(indent + 1);
+void ForStmt::print(std::ostream& os, int indent) const {
+    os << pad(indent) << "For\n";
+    os << pad(indent + 1) << "Init\n";
+    if (init) init->print(os, indent + 2); else os << pad(indent + 2) << "(none)\n";
+    os << pad(indent + 1) << "Cond " << (cond ? cond->str() : "(none)") << "\n";
+    os << pad(indent + 1) << "Step\n";
+    if (step) step->print(os, indent + 2); else os << pad(indent + 2) << "(none)\n";
+    body->print(os, indent + 1);
 }
 
-void CallStmt::print(int indent) const {
-    std::cout << pad(indent) << "CallStmt " << call->str() << "\n";
+void CallStmt::print(std::ostream& os, int indent) const {
+    os << pad(indent) << "CallStmt " << call->str() << "\n";
 }
 
-void ReturnStmt::print(int indent) const {
-    std::cout << pad(indent) << "Return";
-    if (value) std::cout << " " << value->str();
-    std::cout << "\n";
+void ReturnStmt::print(std::ostream& os, int indent) const {
+    os << pad(indent) << "Return";
+    if (value) os << " " << value->str();
+    os << "\n";
 }
 
-void OutputStmt::print(int indent) const {
-    std::cout << pad(indent) << "Output " << value->str() << "\n";
+void OutputStmt::print(std::ostream& os, int indent) const {
+    os << pad(indent) << "Output " << value->str() << "\n";
 }
 
-void InputStmt::print(int indent) const {
-    std::cout << pad(indent) << "Input " << u8(name) << "\n";
+void InputStmt::print(std::ostream& os, int indent) const {
+    os << pad(indent) << "Input " << u8(name) << "\n";
 }
 
 // ---------- Top level ----------
 
-void Function::print(int indent) const {
-    std::cout << pad(indent) << "Function " << typeName(returnType) << " " << u8(name) << "(";
+void Function::print(std::ostream& os, int indent) const {
+    os << pad(indent) << "Function " << typeName(returnType) << " " << u8(name) << "(";
     for (size_t i = 0; i < params.size(); i++) {
-        if (i) std::cout << ", ";
-        std::cout << typeName(params[i].type) << " " << u8(params[i].name);
+        if (i) os << ", ";
+        os << typeName(params[i].type) << " " << u8(params[i].name);
     }
-    std::cout << ")\n";
-    body->print(indent + 1);
+    os << ")\n";
+    body->print(os, indent + 1);
 }
 
-void Program::print(int indent) const {
-    std::cout << pad(indent) << "Program\n";
-    for (const auto& f : functions) f.print(indent + 1);
+void Program::print(std::ostream& os, int indent) const {
+    os << pad(indent) << "Program\n";
+    for (const auto& f : functions) f.print(os, indent + 1);
 }

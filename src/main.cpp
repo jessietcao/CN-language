@@ -1,13 +1,11 @@
-#include "lexer.h"
-#include "parser.h"
-#include "sema.h"
+#include "compiler.h"
 #include "token.h"
+#include "unicode.h"
 #include <cstring>
 #include <fstream>
 #include <iostream>
-#include <memory>
 #include <sstream>
-#include <vector>
+#include <string>
 
 int main(int argc, char** argv) {
     bool printTokens = false;
@@ -37,10 +35,12 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    std::vector<Token> tokens = Lexer(source).tokenize();
+    CompileResult result = compile(source);
 
+    // --tokens is a lexer-only view: dump the token stream and stop,
+    // regardless of any later parse/semantic errors.
     if (printTokens) {
-        for (const Token& tok : tokens) {
+        for (const Token& tok : result.tokens) {
             std::cout << "[" << tok.line << ":" << tok.column << "] "
                       << tokenTypeName(tok.type)
                       << " \"" << u32_to_utf8(tok.text) << "\"\n";
@@ -48,23 +48,13 @@ int main(int argc, char** argv) {
         return 0;
     }
 
-    std::unique_ptr<Program> program;
-    try {
-        Parser parser(std::move(tokens));
-        program = parser.parseProgram();
-    } catch (const ParseError& e) {
-        std::cerr << path << ":" << e.line << ":" << e.column << ": error: " << e.what() << "\n";
-        return 1;
-    }
-
-    std::vector<SemanticError> errors = analyze(*program);
-    if (!errors.empty()) {
-        for (const SemanticError& e : errors) {
+    if (!result.ok) {
+        for (const Diagnostic& e : result.errors) {
             std::cerr << path << ":" << e.line << ":" << e.column << ": error: " << e.message << "\n";
         }
         return 1;
     }
 
-    program->print();
+    std::cout << result.ast;
     return 0;
 }

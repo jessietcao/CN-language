@@ -34,6 +34,7 @@
 // args        → expression ("," expression)*
 #pragma once
 #include "token.h"
+#include <iosfwd>
 #include <memory>
 #include <string>
 #include <vector>
@@ -111,32 +112,32 @@ struct CallExpr : Expr {           // 加(甲, 乙)
 struct Stmt {
     int line = 0, column = 0;
     virtual ~Stmt() = default;
-    virtual void print(int indent) const = 0;
+    virtual void print(std::ostream& os, int indent) const = 0;
 };
 using StmtPtr = std::unique_ptr<Stmt>;
 
 struct Block : Stmt {
     std::vector<StmtPtr> stmts;
-    void print(int indent) const override;
+    void print(std::ostream& os, int indent) const override;
 };
 
 struct VarDecl : Stmt {            // 整数 甲=5。
     TokenType type = TokenType::KW_INT;
     std::u32string name;
     ExprPtr init;                  // may be null
-    void print(int indent) const override;
+    void print(std::ostream& os, int indent) const override;
 };
 
 struct AssignStmt : Stmt {         // 甲=5。
     std::u32string name;
     ExprPtr value;
-    void print(int indent) const override;
+    void print(std::ostream& os, int indent) const override;
 };
 
 struct IncDecStmt : Stmt {         // 甲++。   (a statement, not an expression)
     std::u32string name;
     TokenType op = TokenType::PLUS_PLUS;
-    void print(int indent) const override;
+    void print(std::ostream& os, int indent) const override;
 };
 
 struct IfBranch {                  // one 如果 or 否则 arm
@@ -146,13 +147,13 @@ struct IfBranch {                  // one 如果 or 否则 arm
 struct IfStmt : Stmt {             // 如果 {} 否则 () {} ... 其他 {}
     std::vector<IfBranch> branches;        // first is 如果, rest are 否则
     std::unique_ptr<Block> elseBlock;      // 其他, may be null
-    void print(int indent) const override;
+    void print(std::ostream& os, int indent) const override;
 };
 
 struct WhileStmt : Stmt {          // 当 (cond) {}
     ExprPtr cond;
     std::unique_ptr<Block> body;
-    void print(int indent) const override;
+    void print(std::ostream& os, int indent) const override;
 };
 
 struct ForStmt : Stmt {            // 循环 (init; cond; step) {}
@@ -160,25 +161,25 @@ struct ForStmt : Stmt {            // 循环 (init; cond; step) {}
     ExprPtr cond;                  // may be null (means "forever")
     StmtPtr step;                  // AssignStmt or IncDecStmt, may be null
     std::unique_ptr<Block> body;
-    void print(int indent) const override;
+    void print(std::ostream& os, int indent) const override;
 };
 
 struct CallStmt : Stmt {           // 打印(甲)。  a function call used as a statement
     ExprPtr call;                  // always a CallExpr
-    void print(int indent) const override;
+    void print(std::ostream& os, int indent) const override;
 };
 
 struct ReturnStmt : Stmt {
     ExprPtr value;                 // may be null
-    void print(int indent) const override;
+    void print(std::ostream& os, int indent) const override;
 };
 struct OutputStmt : Stmt {
     ExprPtr value;
-    void print(int indent) const override;
+    void print(std::ostream& os, int indent) const override;
 };
 struct InputStmt : Stmt {
     std::u32string name;
-    void print(int indent) const override;
+    void print(std::ostream& os, int indent) const override;
 };
 
 // ---------- Top level ----------
@@ -194,10 +195,10 @@ struct Function {
     std::u32string name;           // "主函数" for the entry point
     std::vector<Param> params;     // may be empty
     std::unique_ptr<Block> body;
-    void print(int indent) const;
+    void print(std::ostream& os, int indent) const;
 };
 
 struct Program {
     std::vector<Function> functions;
-    void print(int indent = 0) const;
+    void print(std::ostream& os, int indent = 0) const;
 };
