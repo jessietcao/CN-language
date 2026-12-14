@@ -34,6 +34,7 @@
 // args        → expression ("," expression)*
 #pragma once
 #include "token.h"
+#include "type.h"
 #include <iosfwd>
 #include <memory>
 #include <string>
@@ -59,6 +60,9 @@ std::string opSymbol(TokenType t);
 
 struct Expr {
     int line = 0, column = 0;
+    // Filled in by the semantic pass (checkExpr); Error until then.
+    // mutable so a const AST walk can record the resolved type.
+    mutable Ty ty = Ty::Error;
     virtual ~Expr() = default;
     virtual std::string str() const = 0;
 };

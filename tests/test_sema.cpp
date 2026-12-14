@@ -75,6 +75,17 @@ int main() {
     CHECK(hasErr("整数 加(整数 甲) { 返回 甲。 } 整数 主函数() { 返回 加(“x”)。 }", "cannot pass"), "wrong argument type");
     CHECK(hasErr("空 打印() { } 整数 主函数() { 整数 x。 x = 打印()。 返回 0。 }", "assign"), "void result cannot be assigned");
 
+    // ---------- division by zero ----------
+    CHECK(hasErr("整数 主函数() { 整数 x = 1 / 0。 返回 0。 }", "division by zero"), "integer division by a literal 0");
+    CHECK(ok("整数 主函数() { 小数 x = 1.0 / 0.0。 返回 0。 }"), "小数 division by 0.0 is allowed (yields inf)");
+
+    // ---------- 输入 by type ----------
+    CHECK(ok("整数 主函数() { 整数 n。 输入 (n)。 返回 0。 }"), "输入 into 整数");
+    CHECK(ok("整数 主函数() { 小数 d。 输入 (d)。 返回 0。 }"), "输入 into 小数");
+    CHECK(ok("整数 主函数() { 字 c。 输入 (c)。 返回 0。 }"), "输入 into 字");
+    CHECK(hasErr("整数 主函数() { 字符串 s = 无。 输入 (s)。 返回 0。 }", "cannot yet read"), "输入 into 字符串 is rejected for now");
+    CHECK(hasErr("整数 主函数() { 是非 b = 真。 输入 (b)。 返回 0。 }", "cannot yet read"), "输入 into 是非 is rejected for now");
+
     std::cout << "\n" << (total - failures) << "/" << total << " passed\n";
     return failures ? 1 : 0;
 }

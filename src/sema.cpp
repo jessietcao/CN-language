@@ -30,7 +30,7 @@ namespace {
 
 std::string u8(const std::u32string& s) { return u32_to_utf8(s); }
 
-enum class Ty { Int, Double, Char, String, Bool, Void, Null, Error };
+// Ty now lives in type.h (shared with the AST and codegen).
 
 Ty fromTypeToken(T t) {
     switch (t) {
@@ -229,6 +229,7 @@ private:
     void checkIncDec(const IncDecStmt& i) {
         const VarSym* var = lookup(i.name);
         if (!var) { err("'" + u8(i.name) + "' is not declared", i.line, i.column); return; }
+        if (var->type == Ty::Error) return;   // the bad type was already reported
         if (!isNumeric(var->type)) {
             err("'" + opSymbol(i.op) + "' requires a 整数 or 小数 variable, but '" + u8(i.name)
                 + "' is " + tyName(var->type), i.line, i.column);
@@ -286,11 +287,28 @@ private:
     }
 
     void checkInput(const InputStmt& n) {
-        if (!lookup(n.name)) err("'" + u8(n.name) + "' is not declared", n.line, n.column);
+        const VarSym* var = lookup(n.name);
+        if (!var) { err("'" + u8(n.name) + "' is not declared", n.line, n.column); return; }
+        if (var->type == Ty::Error) return;   // the bad type was already reported
+        // 输入 is type-directed: 整数 reads an i64, 小数 a double, 字 one
+        // codepoint. 
+        // TODO: 字符串 (needs a buffer) and 是非 (needs an input
+        // convention) are not defined yet.
+        if (var->type != Ty::Int && var->type != Ty::Double && var->type != Ty::Char) {
+            err("输入 cannot yet read into a " + tyName(var->type) + " variable", n.line, n.column);
+        }
     }
 
     // ---- expression typing ----
+    // Type every expression and record the result on the node, so codegen
+    // can read it back instead of re-running the type rules.
     Ty checkExpr(const Expr& e) {
+        Ty t = checkExprImpl(e);
+        e.ty = t;
+        return t;
+    }
+
+    Ty checkExprImpl(const Expr& e) {
         if (dynamic_cast<const IntLiteral*>(&e))    return Ty::Int;
         if (dynamic_cast<const DoubleLiteral*>(&e)) return Ty::Double;
         if (dynamic_cast<const StringLiteral*>(&e)) return Ty::String;
@@ -327,8 +345,13 @@ private:
 
         switch (b.op) {
             case T::PLUS: case T::MINUS: case T::STAR: case T::SLASH:
-                if (isNumeric(l) && isNumeric(r))
+                if (isNumeric(l) && isNumeric(r)) {
+                    // Integer division by a literal 0 traps at runtime; the
+                    // 小数 case is left alone (it yields IEEE inf, not a crash).
+                    if (b.op == T::SLASH && l == Ty::Int && r == Ty::Int && isIntZero(*b.right))
+                        err("division by zero", b.right->line, b.right->column);
                     return (l == Ty::Double || r == Ty::Double) ? Ty::Double : Ty::Int;
+                }
                 err("operator '" + opSym(b.op) + "' requires 整数 or 小数 operands, found "
                     + tyName(l) + " and " + tyName(r), b.line, b.column);
                 return Ty::Error;
@@ -349,6 +372,12 @@ private:
             default:
                 return Ty::Error;
         }
+    }
+
+    // An integer literal whose value is 0, for catching `x / 0` at compile time.
+    static bool isIntZero(const Expr& e) {
+        auto* lit = dynamic_cast<const IntLiteral*>(&e);
+        return lit && lit->value == 0;
     }
 
     // Equality is allowed for: two numerics (with widening), two values of the

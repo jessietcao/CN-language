@@ -405,6 +405,11 @@ ExprPtr Parser::parsePrimary() {
         case T::CHAR_LITERAL: {
             advance();
             auto n = make<CharLiteral>(t);
+            // A 字 is exactly one codepoint: reject '' and 'abc' here, next to
+            // the integer-overflow check, so all malformed-literal errors live
+            // in one place. (t.text holds the contents between the quotes.)
+            if (t.text.size() != 1)
+                error("a 字 literal must contain exactly one character", t);
             n->value = t.text;
             return n;
         }

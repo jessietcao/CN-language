@@ -258,6 +258,14 @@ int main() {
         Err e = errorOf(wrap("整数 甲 = 99999999999999999999。"));
         CHECK(e.failed && contains(e.msg, "too large"), "integer literal overflow");
     }
+    {
+        Err e = errorOf(wrap("字 c = ''。"));
+        CHECK(e.failed && contains(e.msg, "exactly one character"), "empty 字 literal is rejected");
+    }
+    {
+        Err e = errorOf(wrap("字 c = 'abc'。"));
+        CHECK(e.failed && contains(e.msg, "exactly one character"), "multi-character 字 literal is rejected");
+    }
 
     std::cout << "\n" << (total - failures) << "/" << total << " passed\n";
     return failures ? 1 : 0;
